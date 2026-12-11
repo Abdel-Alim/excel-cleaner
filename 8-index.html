@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منضّف الإكسل — نظّف ملف Excel أو CSV في متصفحك</title>
+<meta name="description" content="أداة مجانية تنضّف ملفات Excel و CSV جوه المتصفح: فراغات زايدة، تواريخ، صفوف مكررة وفاضية، وعناوين أعمدة. الملف ما بيترفعش لأي سيرفر.">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e7c66'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M9 11h14M9 16h14M9 21h9'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f3f6f5; --card:#ffffff; --ink:#12211d; --muted:#5c6b66;
+    --line:#dde6e2; --accent:#0e7c66; --accent-2:#0b6353; --soft:#e7f4f0;
+    --warn:#8a5316; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); line-height:1.65;
+    font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",system-ui,-apple-system,sans-serif;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:20px 16px 56px}
+  header.top{padding:26px 0 18px}
+  header.top h1{font-size:1.85rem;line-height:1.3;margin:0 0 6px;letter-spacing:-.2px}
+  header.top p{margin:0;color:var(--muted);font-size:1rem}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .badge{font-size:.8rem;background:var(--soft);color:var(--accent-2);border:1px solid #cfe8e1;border-radius:999px;padding:4px 11px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  .card h2{font-size:1.05rem;margin:0 0 4px}
+  .card h2 .hint{font-weight:400;color:var(--muted);font-size:.85rem}
+  .card p.sub{margin:0 0 14px;color:var(--muted);font-size:.9rem}
+
+  /* dropzone */
+  #drop{
+    border:2px dashed #b9d3cb;border-radius:var(--radius);background:#fbfdfc;
+    padding:34px 18px;text-align:center;cursor:pointer;transition:.15s;
+  }
+  #drop:hover,#drop.over{background:var(--soft);border-color:var(--accent)}
+  #drop .big{font-size:1.05rem;font-weight:600;margin-bottom:4px}
+  #drop .small{color:var(--muted);font-size:.86rem}
+  #drop .btn{margin-top:14px}
+  input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+  .btn{
+    display:inline-block;border:1px solid var(--accent);background:var(--accent);color:#fff;
+    font:inherit;font-size:.95rem;font-weight:600;padding:11px 20px;border-radius:10px;cursor:pointer;
+    min-height:44px;
+  }
+  .btn:hover{background:var(--accent-2);border-color:var(--accent-2)}
+  .btn.ghost{background:#fff;color:var(--accent-2);border-color:#c6ddd6}
+  .btn.ghost:hover{background:var(--soft)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+
+  /* file chip */
+  #filebox{display:none;align-items:center;gap:12px;flex-wrap:wrap}
+  #filebox .name{font-weight:600;word-break:break-all}
+  #filebox .meta{color:var(--muted);font-size:.85rem}
+  #filebox .x{margin-inline-start:auto}
+
+  /* options */
+  #options{display:none}
+  .opt{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid #eef3f1;align-items:flex-start}
+  .opt:last-child{border-bottom:0}
+  .opt input[type=checkbox]{width:20px;height:20px;margin:3px 0 0;accent-color:var(--accent);flex:0 0 auto}
+  .opt label{display:block;font-weight:600;font-size:.96rem;cursor:pointer}
+  .opt .why{color:var(--muted);font-size:.83rem;display:block;font-weight:400}
+  .inline-opt{display:flex;align-items:center;gap:8px;margin:2px 0 0 31px;flex-wrap:wrap;font-size:.86rem;color:var(--muted)}
+  select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);min-height:38px}
+
+  /* results */
+  #results{display:none}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:2px 0 16px}
+  .stat{background:#fafcfb;border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+  .stat b{display:block;font-size:1.35rem;line-height:1.2;letter-spacing:-.5px}
+  .stat span{color:var(--muted);font-size:.8rem}
+  .stat.good b{color:var(--accent-2)}
+
+  .steps{list-style:none;margin:0;padding:0}
+  .steps li{padding:10px 0;border-bottom:1px solid #eef3f1;display:flex;gap:10px;align-items:flex-start}
+  .steps li:last-child{border-bottom:0}
+  .mark{flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:700;margin-top:2px}
+  .mark.on{background:var(--soft);color:var(--accent-2)}
+  .mark.off{background:#f1f3f2;color:#98a4a0}
+  .steps .t{font-weight:600;font-size:.94rem}
+  .steps .d{color:var(--muted);font-size:.84rem}
+  .steps code{background:#f2f6f4;border:1px solid #e3ece8;border-radius:5px;padding:1px 5px;font-size:.8rem;direction:ltr;display:inline-block;unicode-bidi:embed;font-family:ui-monospace,Consolas,monospace}
+
+  .preview{border:1px solid var(--line);border-radius:11px;overflow:auto;max-height:330px;background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{padding:8px 10px;border-bottom:1px solid #eef3f1;text-align:start;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+  thead th{background:#f7faf9;font-weight:700;position:sticky;top:0;z-index:1}
+  tbody tr:last-child td{border-bottom:0}
+
+  details{margin-top:12px}
+  summary{cursor:pointer;font-size:.88rem;color:var(--accent-2);font-weight:600}
+  .sheetblock{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+  .sheetblock h3{font-size:.92rem;margin:0 0 6px}
+  .note{font-size:.83rem;color:var(--warn);background:#fdf7ef;border:1px solid #f3e3cd;border-radius:9px;padding:9px 11px;margin-top:12px}
+  #error{display:none;background:#fdf1f1;border:1px solid #f2d3d3;color:#8c2f2f;border-radius:10px;padding:11px 13px;font-size:.9rem;margin-top:12px}
+  footer{color:var(--muted);font-size:.82rem;text-align:center;padding-top:8px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (max-width:520px){
+    header.top h1{font-size:1.5rem}
+    .card{padding:15px}
+    .wrap{padding:14px 12px 44px}
+    th,td{max-width:170px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>منضّف الإكسل</h1>
+    <p>اسحب ملف Excel أو CSV، الأداة تنضّفه، وتنزّله نضيف. كل الحساب جوه متصفحك.</p>
+    <div class="badges">
+      <span class="badge">مفيش رفع لأي سيرفر</span>
+      <span class="badge">مفيش تسجيل</span>
+      <span class="badge">مفيش تتبّع</span>
+    </div>
+  </header>
+
+  <section class="card">
+    <div id="drop" tabindex="0" role="button" aria-label="اختار ملف Excel أو CSV">
+      <div class="big">اسحب الملف هنا</div>
+      <div class="small">أو دوس تختار ملف من جهازك — xlsx، xls، csv</div>
+      <div><span class="btn">اختار ملف</span></div>
+    </div>
+    <input type="file" id="file" accept=".xlsx,.xlsm,.xls,.csv,.txt">
+    <div id="filebox">
+      <div>
+        <div class="name" id="fname"></div>
+        <div class="meta" id="fmeta"></div>
+      </div>
+      <button class="btn ghost x" id="reset" type="button">ملف تاني</button>
+    </div>
+    <div id="error"></div>
+  </section>
+
+  <section class="card" id="options">
+    <h2>خطوات التنضيف <span class="hint">— شيل علامة أي خطوة مش عايزها</span></h2>
+    <p class="sub">الأداة بتعيد التنضيف على طول أول ما تغيّر أي خطوة.</p>
+
+    <div class="opt">
+      <input type="checkbox" id="o-headerRow" checked>
+      <div>
+        <label for="o-headerRow">الصف الأول عناوين أعمدة</label>
+        <span class="why">لو شيلت العلامة، كل الصفوف بتتعامل كبيانات والأعمدة بتتسمى «عمود 1، عمود 2…»</span>
+      </div>
+    </div>
+
+    <div class="opt">
+      <input type="checkbox" id="o-unifyHeaders" checked>
+      <div>
+        <label for="o-unifyHeaders">توحيد عناوين الأعمدة</label>
+        <span class="why">تشيل الفراغات والأسطر الزايدة من العنوان، وتسمّي العنوان الفاضي، وتفصل الأسماء المكررة</span>
+      </div>
+    </div>
+
+    <div class="opt">
+      <input type="checkbox" id="o-trimSpaces" checked>
+      <div>
+        <label for="o-trimSpaces">حذف الفراغات الزايدة</label>
+        <span class="why">تشيل المسافات من أول وآخر كل خلية، وتخلي أي مسافة مكررة مسافة واحدة</span>
+      </div>
+    </div>
+
+    <div class="opt">
+      <input type="checkbox" id="o-normalizeDates" checked>
+      <div>
+        <label for="o-normalizeDates">توحيد شكل التواريخ</label>
+        <span class="why">التواريخ اللي شكلها مختلف تتكتب بصيغة واحدة، وخلايا التاريخ الحقيقية تتحول نص واضح</span>
+        <div class="inline-opt">
+          <span>الصيغة:</span>
+          <select id="o-dateFormat">
+            <option value="iso">2024-01-05 (سنة-شهر-يوم)</option>
+            <option value="dmy">05/01/2024 (يوم/شهر/سنة)</option>
+          </select>
+        </div>
+        <div class="inline-opt">التاريخ اللي ملتبس بيتقري <b>يوم/شهر/سنة</b>. لو التاريخ فيه شهر أكبر من 12، الأداة بتعرف ترتيبه لوحدها.</div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <input type="checkbox" id="o-numbersAsText" checked>
+      <div>
+        <label for="o-numbersAsText">تبويب الأرقام المخزّنة كنص</label>
+        <span class="why">الأرقام المكتوبة كنص بتتحول رقم حقيقي، ما عدا اللي فيه بادئة صفر (زي أرقام الموبايل) أو أطول من 15 رقم</span>
+      </div>
+    </div>
+
+    <div class="opt">
+      <input type="checkbox" id="o-removeEmptyRows" checked>
+      <div>
+        <label for="o-removeEmptyRows">حذف الصفوف الفاضية</label>
+        <span class="why">أي صف مفيهوش ولا قيمة بيتشال</span>
+      </div>
+    </div>
+
+    <div class="opt">
+      <input type="checkbox" id="o-removeDuplicates" checked>
+      <div>
+        <label for="o-removeDuplicates">حذف الصفوف المكررة</label>
+        <span class="why">الصفوف المتطابقة بعد التنضيف بيتساب منها أول واحد بس</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="results">
+    <h2>الملف النضيف جاهز</h2>
+    <p class="sub" id="resSub"></p>
+
+    <div class="stats" id="stats"></div>
+
+    <div id="steps"></div>
+    <div id="sheetDetails"></div>
+
+    <h2 style="margin-top:20px">أول صفوف من الملف النضيف</h2>
+    <p class="sub" id="previewSub"></p>
+    <div class="preview" id="preview"></div>
+
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="dl-xlsx" type="button">تنزيل Excel (.xlsx)</button>
+      <button class="btn ghost" id="dl-csv" type="button">تنزيل CSV</button>
+    </div>
+    <div class="note" id="dlNote" style="display:none"></div>
+  </section>
+
+  <footer>
+    الأداة بتشتغل بالكامل جوه متصفحك. الملف ما بيترفعش على أي سيرفر، ومفيش تسجيل ولا تتبّع.
+  </footer>
+</div>
+
+<script src="xlsx.full.min.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var XLSX = window.XLSX, C = window.Cleaner;
+  var state = { wb: null, name: '', size: 0, ext: '', results: null };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var drop = $('drop'), input = $('file'), errBox = $('error');
+
+  function showError(msg) {
+    errBox.textContent = msg;
+    errBox.style.display = 'block';
+  }
+  function clearError() { errBox.style.display = 'none'; errBox.textContent = ''; }
+
+  function humanSize(b) {
+    if (b < 1024) return b + ' بايت';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(0) + ' كيلوبايت';
+    return (b / (1024 * 1024)).toFixed(1) + ' ميجابايت';
+  }
+  function num(n) { return String(n); }
+
+  /* ---------- قراءة الملف ---------- */
+
+  function decodeText(buf) {
+    var bytes = new Uint8Array(buf);
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch (e) {
+      try { return new TextDecoder('windows-1256').decode(bytes); }
+      catch (e2) { return new TextDecoder('utf-8').decode(bytes); }
+    }
+  }
+
+  function loadFile(file) {
+    clearError();
+    var ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (['xlsx', 'xlsm', 'xls', 'csv', 'txt'].indexOf(ext) === -1) {
+      showError('الملف لازم يكون Excel (xlsx أو xls) أو CSV.');
+      return;
+    }
+    file.arrayBuffer().then(function (buf) {
+      try {
+        var wb;
+        if (ext === 'csv' || ext === 'txt') {
+          var text = decodeText(buf).replace(/^\uFEFF/, '');
+          wb = XLSX.read(text, { type: 'string', raw: true });
+        } else {
+          wb = XLSX.read(new Uint8Array(buf), { type: 'array', cellNF: true, cellDates: false });
+        }
+        if (!wb || !wb.SheetNames.length) throw new Error('empty');
+        state.wb = wb;
+        state.name = file.name;
+        state.size = file.size;
+        state.ext = ext;
+        state.isCsv = (ext === 'csv' || ext === 'txt');
+
+        var rows = 0, sheets = wb.SheetNames.length;
+        wb.SheetNames.forEach(function (nm) {
+          var ws = wb.Sheets[nm];
+          if (ws && ws['!ref']) rows += XLSX.utils.decode_range(ws['!ref']).e.r + 1;
+        });
+        $('fname').textContent = file.name;
+        $('fmeta').textContent = humanSize(file.size) + ' · ' + sheets + ' شيت · ' + rows + ' صف';
+        drop.style.display = 'none';
+        $('filebox').style.display = 'flex';
+        $('options').style.display = 'block';
+        run();
+      } catch (e) {
+        showError('مش قادرين نقرا الملف ده. جرّب تحفظه من جديد بصيغة xlsx أو CSV.');
+        reset();
+      }
+    }).catch(function () {
+      showError('حصلت مشكلة في قراءة الملف.');
+    });
+  }
+
+  /* ---------- الخيارات ---------- */
+
+  function readOptions() {
+    return {
+      headerRow: $('o-headerRow').checked,
+      unifyHeaders: $('o-unifyHeaders').checked,
+      trimSpaces: $('o-trimSpaces').checked,
+      normalizeDates: $('o-normalizeDates').checked,
+      dateFormat: $('o-dateFormat').value,
+      numbersAsText: $('o-numbersAsText').checked,
+      removeEmptyRows: $('o-removeEmptyRows').checked,
+      removeDuplicates: $('o-removeDuplicates').checked
+    };
+  }
+
+  function run() {
+    if (!state.wb) return;
+    var opts = readOptions();
+    $('o-unifyHeaders').disabled = !opts.headerRow;
+    $('o-dateFormat').disabled = !opts.normalizeDates;
+    try {
+      state.results = C.cleanWorkbook(XLSX, state.wb, opts);
+      render();
+    } catch (e) {
+      showError('حصلت مشكلة في التنضيف: ' + (e && e.message ? e.message : 'خطأ غير معروف'));
+    }
+  }
+
+  /* ---------- العرض ---------- */
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  function stepText(step) {
+    if (!step.count) return 'مفيش حاجة اتغيرت';
+    if (step.key === 'unifyHeaders') return 'اتغيّر ' + num(step.count) + ' عنوان';
+    if (step.key === 'normalizeDates') return 'اتوحّد ' + num(step.count) + ' تاريخ';
+    if (step.key === 'numbersAsText') return 'اتحوّل ' + num(step.count) + ' خلية لرقم';
+    if (step.key === 'trimSpaces') return 'اتظبطت ' + num(step.count) + ' خلية';
+    if (step.key === 'removeEmptyRows') return 'اتشال ' + num(step.count) + ' صف';
+    if (step.key === 'removeDuplicates') return 'اتشال ' + num(step.count) + ' صف';
+    return num(step.count);
+  }
+
+  function renderSteps(container, res) {
+    var ul = el('ul', 'steps');
+    res.steps.forEach(function (step) {
+      var li = el('li');
+      var mark = el('span', 'mark ' + (step.count ? 'on' : 'off'), step.count ? '✓' : '–');
+      var box = el('div');
+      box.appendChild(el('div', 't', step.label));
+      box.appendChild(el('div', 'd', stepText(step)));
+      if (step.items && step.items.length) {
+        var d = el('div', 'd');
+        step.items.forEach(function (it, i) {
+          if (i) d.appendChild(document.createTextNode(' · '));
+          if (it.before !== undefined) {
+            d.appendChild(el('code', null, it.before === '' ? '(فاضي)' : it.before));
+            d.appendChild(document.createTextNode(' ← '));
+            d.appendChild(el('code', null, it.after));
+          }
+        });
+        if (step.more) d.appendChild(document.createTextNode(' و' + step.more + ' غيرهم'));
+        box.appendChild(d);
+      }
+      if (step.note) box.appendChild(el('div', 'd', step.note));
+      li.appendChild(mark);
+      li.appendChild(box);
+      ul.appendChild(li);
+    });
+    container.appendChild(ul);
+  }
+
+  function render() {
+    var results = state.results;
+    var main = null;
+    for (var i = 0; i < results.length; i++) {
+      if (!results[i].empty) { main = results[i]; break; }
+    }
+    if (!main) main = results[0];
+
+    var rowsIn = 0, rowsOut = 0, cols = 0, changed = 0;
+    results.forEach(function (r) {
+      rowsIn += r.rowsIn;
+      rowsOut += r.rowsOut;
+      cols = Math.max(cols, r.cols);
+      r.steps.forEach(function (s) { changed += s.count; });
+    });
+
+    $('resSub').textContent = state.name + ' · ' + humanSize(state.size) + ' · ' +
+      (results.length > 1 ? results.length + ' شيت' : 'شيت واحد');
+
+    var stats = $('stats');
+    stats.innerHTML = '';
+    function stat(value, label, good) {
+      var d = el('div', 'stat' + (good ? ' good' : ''));
+      d.appendChild(el('b', null, String(value)));
+      d.appendChild(el('span', null, label));
+      stats.appendChild(d);
+    }
+    stat(rowsIn, 'صف في الأصل');
+    stat(rowsOut, 'صف بعد التنضيف', true);
+    stat(cols, 'عمود');
+    stat(changed, 'تعديل اتعمل');
+
+    var steps = $('steps');
+    steps.innerHTML = '';
+    renderSteps(steps, main);
+
+    var details = $('sheetDetails');
+    details.innerHTML = '';
+    if (results.length > 1) {
+      var det = el('details');
+      det.appendChild(el('summary', null, 'تفصيل كل شيت لوحده'));
+      results.forEach(function (r) {
+        var b = el('div', 'sheetblock');
+        b.appendChild(el('h3', null, r.name + ' — ' + r.rowsIn + ' صف ← ' + r.rowsOut + ' صف'));
+        renderSteps(b, r);
+        det.appendChild(b);
+      });
+      details.appendChild(det);
+    }
+
+    /* المعاينة */
+    var pv = $('preview');
+    pv.innerHTML = '';
+    var t = el('table');
+    var thead = el('thead'), tr = el('tr');
+    main.headers.forEach(function (h) { tr.appendChild(el('th', null, h === '' ? '(فاضي)' : h)); });
+    thead.appendChild(tr);
+    t.appendChild(thead);
+    var tbody = el('tbody');
+    main.rows.slice(0, 8).forEach(function (row) {
+      var r2 = el('tr');
+      main.headers.forEach(function (h, i) {
+        var v = row[i];
+        var txt = (v === null || v === undefined) ? '' : String(v);
+        r2.appendChild(el('td', null, txt));
+      });
+      tbody.appendChild(r2);
+    });
+    t.appendChild(tbody);
+    pv.appendChild(t);
+    $('previewSub').textContent = main.rows.length > 8
+      ? ('بنعرض أول 8 صفوف من ' + main.rows.length + ' صف في الملف النضيف.')
+      : ('الملف النضيف فيه ' + main.rows.length + ' صف.');
+
+    var note = $('dlNote');
+    if (results.length > 1) {
+      note.style.display = 'block';
+      note.textContent = 'الملف فيه ' + results.length + ' شيت. تنزيل Excel بيحتفظ بكل الشيتات. تنزيل CSV بياخد شيت «' + main.name + '» بس.';
+    } else {
+      note.style.display = 'none';
+    }
+
+    $('results').style.display = 'block';
+  }
+
+  /* ---------- التنزيل ---------- */
+
+  function baseName() {
+    var n = state.name || 'file';
+    return n.replace(/\.[^.]+$/, '');
+  }
+
+  function buildAoa(res) {
+    var aoa = [res.headers];
+    res.rows.forEach(function (row) {
+      var out = [];
+      for (var i = 0; i < res.headers.length; i++) {
+        var v = row[i];
+        out.push(v === null || v === undefined ? '' : v);
+      }
+      aoa.push(out);
+    });
+    return aoa;
+  }
+
+  function downloadXlsx() {
+    if (!state.results) return;
+    var wb2 = XLSX.utils.book_new();
+    state.results.forEach(function (r, idx) {
+      var ws = XLSX.utils.aoa_to_sheet(buildAoa(r));
+      ws['!cols'] = r.headers.map(function (h, i) {
+        var longest = String(h === null || h === undefined ? '' : h).length;
+        r.rows.slice(0, 200).forEach(function (row) {
+          var v = row[i];
+          var len = v === null || v === undefined ? 0 : String(v).length;
+          if (len > longest) longest = len;
+        });
+        return { wch: Math.min(42, Math.max(9, longest + 3)) };
+      });
+      var nm = (r.name || ('Sheet' + (idx + 1))).replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31) || ('Sheet' + (idx + 1));
+      XLSX.utils.book_append_sheet(wb2, ws, nm);
+    });
+    XLSX.writeFile(wb2, baseName() + '-clean.xlsx', { compression: true });
+  }
+
+  function downloadCsv() {
+    if (!state.results) return;
+    var r = null;
+    for (var i = 0; i < state.results.length; i++) {
+      if (!state.results[i].empty) { r = state.results[i]; break; }
+    }
+    if (!r) r = state.results[0];
+    var ws = XLSX.utils.aoa_to_sheet(buildAoa(r));
+    var csv = XLSX.utils.sheet_to_csv(ws);
+    var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = baseName() + '-clean.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  /* ---------- ربط الأحداث ---------- */
+
+  function reset() {
+    state = { wb: null, name: '', size: 0, ext: '', results: null };
+    input.value = '';
+    drop.style.display = 'block';
+    $('filebox').style.display = 'none';
+    $('options').style.display = 'none';
+    $('results').style.display = 'none';
+    clearError();
+  }
+
+  drop.addEventListener('click', function () { input.click(); });
+  drop.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+  });
+  input.addEventListener('change', function () {
+    if (input.files && input.files[0]) loadFile(input.files[0]);
+  });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadFile(f);
+  });
+
+  ['o-headerRow', 'o-unifyHeaders', 'o-trimSpaces', 'o-normalizeDates', 'o-numbersAsText',
+   'o-removeEmptyRows', 'o-removeDuplicates'].forEach(function (id) {
+    $(id).addEventListener('change', run);
+  });
+  $('o-dateFormat').addEventListener('change', run);
+  $('reset').addEventListener('click', reset);
+  $('dl-xlsx').addEventListener('click', downloadXlsx);
+  $('dl-csv').addEventListener('click', downloadCsv);
+})();
+</script>
+</body>
+</html>

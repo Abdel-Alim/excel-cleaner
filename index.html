@@ -85,7 +85,7 @@
   .mark.off{background:#f1f3f2;color:#98a4a0}
   .steps .t{font-weight:600;font-size:.94rem}
   .steps .d{color:var(--muted);font-size:.84rem}
-  .steps code{background:#f2f6f4;border:1px solid #e3ece8;border-radius:5px;padding:1px 5px;font-size:.8rem;direction:ltr;display:inline-block;unicode-bidi:embed;font-family:ui-monospace,Consolas,monospace}
+  .steps code{background:#f2f6f4;border:1px solid #e3ece8;border-radius:5px;padding:1px 5px;font-size:.8rem;direction:ltr;display:inline-block;unicode-bidi:embed;font-family:ui-monospace,Consolas,monospace;white-space:pre-wrap}
 
   .preview{border:1px solid var(--line);border-radius:11px;overflow:auto;max-height:330px;background:#fff}
   table{border-collapse:collapse;width:100%;font-size:.85rem}
@@ -373,9 +373,9 @@
         step.items.forEach(function (it, i) {
           if (i) d.appendChild(document.createTextNode(' · '));
           if (it.before !== undefined) {
-            d.appendChild(el('code', null, it.before === '' ? '(فاضي)' : it.before));
+            d.appendChild(el('code', null, it.before === '' ? '""' : '"' + it.before + '"'));
             d.appendChild(document.createTextNode(' ← '));
-            d.appendChild(el('code', null, it.after));
+            d.appendChild(el('code', null, '"' + it.after + '"'));
           }
         });
         if (step.more) d.appendChild(document.createTextNode(' و' + step.more + ' غيرهم'));
